@@ -1,0 +1,21 @@
+FROM golang:1.24 AS building
+
+WORKDIR /building
+
+RUN git clone --depth 1 https://github.com/fatedier/frp.git .
+
+RUN make frpc
+
+FROM alpine:3
+
+RUN apk add --no-cache tzdata ca-certificates && update-ca-certificates
+
+COPY --from=building /building/bin/frpc /usr/bin/frpc
+
+RUN mkdir -p /etc/frp && touch /etc/frp/config.toml
+
+ENV FRPC_CONFIG=/etc/frp/config.toml
+
+ENTRYPOINT ["/usr/bin/frpc"]
+
+CMD ["-c", "/etc/frp/config.toml"]
